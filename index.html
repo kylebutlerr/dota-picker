@@ -13,7 +13,6 @@
 <meta property="og:image" content="__SITE_URL__/og.png">
 <meta property="og:url" content="__SITE_URL__/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="Помощник драфта для Dota 2: отмечаешь героев соперников и союзников, выбираешь свою позицию и ранг, и страница советует, кого пикнуть. Рейтинг строится по матчапам, синергии с союзниками и винрейтам OpenDota с разбором, против кого и с кем герой хорош. Тёмный интерфейс в цветах Radiant и Dire, сетка иконок героев с поиском. Может сам считывать пики с экрана игры через захват окна. Похоже на draft helper, counter picker, контрпик.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -184,7 +183,7 @@ const ic=id=>id===22?'icons/zeus.png':'icons/'+id+'.png';
 // synergy of a with b on the same team, in %
 function syn(a,b){return D.syn[ix[a]][ix[b]]/10}
 
-function save(){try{localStorage.setItem('dpick',JSON.stringify(st))}catch(e){};window.claude?.hot?.snapshot(()=>st)}
+function save(){try{localStorage.setItem('dpick',JSON.stringify(st))}catch(e){}}
 
 function slots(side,n){
  const ids=st[side];let s='';
@@ -281,7 +280,7 @@ function start(d){if(d&&d.en)Object.assign(st,d);
   window.picker={heroes:H,byId,setDraft(en,al){const k=JSON.stringify([st.en,st.al]);st.en=en.slice(0,5);st.al=al.slice(0,4);if(k!==JSON.stringify([st.en,st.al]))all()}};
   dispatchEvent(new Event('picker:ready'));
   all()}).catch(()=>{$('out').innerHTML='<div class="empty">Не удалось загрузить данные героев</div>'})}
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+start({});
 }
 </script>
 <dialog id="calib" aria-labelledby="calH">
