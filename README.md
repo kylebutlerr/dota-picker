@@ -28,19 +28,6 @@
 
 Для Титана OpenDota не отдаёт статистику, поэтому используются данные Божества.
 
-## Публикация на GitHub Pages
-
-1. Создай пустой репозиторий на GitHub, например `dota-picker`.
-2. Отправь в него этот проект:
-   ```bash
-   git remote add origin https://github.com/ИМЯ/dota-picker.git
-   git push -u origin main
-   ```
-3. В репозитории открой **Settings → Pages** и в поле **Source** выбери **GitHub Actions**.
-4. Открой вкладку **Actions**, выбери **Deploy → Run workflow**. Через пару минут сайт будет доступен по адресу `https://ИМЯ.github.io/dota-picker/`.
-
-После этого каждый push в `main` выкладывает сайт заново.
-
 ## Обновление данных
 
 Каждый понедельник в 06:00 UTC GitHub Actions сам скачивает свежую статистику, коммитит `data.json` и новые иконки и выкладывает сайт. Запустить вручную можно в **Actions → Deploy → Run workflow**.
