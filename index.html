@@ -241,7 +241,10 @@ $('roles').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 document.querySelector('.tools').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.attr=b.dataset.a;all()}});
 $('q').addEventListener('input',drawPool);
 $('rank').addEventListener('change',e=>{st.rank=+e.target.value;all()});
-document.addEventListener('error',e=>{const i=e.target;if(i.tagName!=='IMG'||i.dataset.f)return;i.dataset.f=1;const h=byId[+(i.src.match(/(\d+)\.png/)||[])[1]]||H.find(x=>x.n==='Zeus');const s=document.createElement('span');s.className='ini';s.textContent=(h?.n||'?').slice(0,2);i.replaceWith(s)},true);
+document.addEventListener('error',e=>{const i=e.target;if(i.tagName!=='IMG'||i.dataset.f)return;
+ // a CDN hiccup (503) is usually gone a moment later: retry once before showing initials
+ if(!i.dataset.r){i.dataset.r=1;setTimeout(()=>{i.src=i.src.split('?')[0]+'?r=1'},800);return}
+ i.dataset.f=1;const h=byId[+(i.src.match(/(\d+)\.png/)||[])[1]]||H.find(x=>x.n==='Zeus');const s=document.createElement('span');s.className='ini';s.textContent=(h?.n||'?').slice(0,2);i.replaceWith(s)},true);
 $('q').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const b=document.querySelector('#pool .h:not(.dim):not([data-s=en]):not([data-s=al])');if(b){add(+b.dataset.id);$('q').value='';drawPool()}});
 $('more').addEventListener('click',()=>{const c=$('out').classList.toggle('cut');$('more').textContent=c?'Показать ещё 5':'Свернуть'});
 $('dock').addEventListener('click',()=>$('res').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}));
