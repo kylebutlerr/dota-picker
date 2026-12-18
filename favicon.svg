@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- map split: Radiant bottom-left, Dire top-right, river between -->
+  <clipPath id="c"><rect width="64" height="64" rx="12"/></clipPath>
+  <g clip-path="url(#c)">
+    <rect width="64" height="64" fill="#d0442f"/>
+    <path d="M0 0v64h64z" fill="#68b043"/>
+    <path d="M-4 4L60 68" stroke="#e7b955" stroke-width="9"/>
+    <circle cx="18" cy="46" r="7" fill="#100d0c"/>
+    <circle cx="46" cy="18" r="7" fill="#100d0c"/>
+  </g>
+</svg>

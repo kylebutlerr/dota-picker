@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Дота пикер</title>
+<meta name="description" content="Помощник драфта Dota 2: отметь пики соперников и союзников, выбери позицию и ранг — получишь лучших героев с разбором контрпиков и синергии. Данные OpenDota.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#100d0c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Дота пикер — кого пикнуть под драфт">
+<meta property="og:description" content="Контрпики, синергия с союзниками, позиция и ранг. Данные OpenDota.">
+<meta property="og:image" content="__SITE_URL__/og.png">
+<meta property="og:url" content="__SITE_URL__/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="Помощник драфта для Dota 2: отмечаешь героев соперников и союзников, выбираешь свою позицию и ранг, и страница советует, кого пикнуть. Рейтинг строится по матчапам, синергии с союзниками и винрейтам OpenDota с разбором, против кого и с кем герой хорош. Тёмный интерфейс в цветах Radiant и Dire, сетка иконок героев с поиском. Похоже на draft helper, counter picker, контрпик.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#100d0c;--panel:#1b1614;--line:#33292499;--ink:#efe6dc;--mute:#a8998c;--dire:#d0442f;--rad:#68b043;--gold:#e7b955}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,Rubik,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+header{background:linear-gradient(90deg,#2a0f0a,#100d0c 45%,#10170b);border-bottom:1px solid #3a2c25}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;padding-block:22px 18px}
+h1{font-size:clamp(32px,5vw,46px)}
+header p{margin:4px 0 0;color:var(--mute);font-size:15px}
+.rank{display:grid;gap:2px;font-size:12px;color:var(--mute)}
+.rank select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid #4a3a30;background:#1d1714;color:var(--ink);font-size:16px}
+.roles{display:flex;gap:6px;flex-wrap:wrap}
+.roles button{min-width:48px;min-height:44px;padding:4px 12px;border-radius:8px;border:1px solid #4a3a30;background:#1d1714;display:grid;line-height:1.1;text-align:center}
+.roles button b{font-family:Oswald;font-size:19px}
+.roles button span{font-size:12px;color:var(--mute)}
+.roles button[aria-pressed=true]{background:var(--gold);color:#1a1208;border-color:var(--gold)}
+.roles button[aria-pressed=true] span{color:#4a3510}
+main.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto 1fr;grid-template-areas:'pick res' 'pool res';gap:14px 20px;padding-block:20px 40px}
+#pick{grid-area:pick}#poolbox{grid-area:pool}.res{grid-area:res;align-self:start}
+@media(max-width:860px){main.wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:'pick' 'res' 'pool';grid-template-rows:auto}#out.cut .card:nth-child(n+6){display:none}}
+.more{display:none;width:100%;min-height:44px;margin-top:8px;border-radius:8px;border:1px solid #4a3a30;background:#1d1714;font-size:14px}
+@media(max-width:860px){.more{display:block}}
+#dock{display:none}
+@media(max-width:860px){#dock{position:fixed;inset:auto 0 0;z-index:5;display:flex;align-items:center;gap:10px;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:#1b1614f2;border-top:1px solid #4a3a30;width:100%;border-inline:0;border-bottom:0;text-align:start;font-size:14px;translate:0 110%}#dock.on{translate:0 0}#dock img{width:32px;height:32px}#dock b{font:700 18px Oswald;color:var(--gold);margin-inline-start:auto}body{padding-bottom:64px}}
+@media(max-width:860px) and (prefers-reduced-motion:no-preference){#dock{transition:translate .2s}}
+.teams{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:14px}
+.team{border-radius:12px;padding:10px;border:2px solid transparent;background:var(--panel);text-align:start;width:100%}
+.team h2{font-size:19px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.team h2 small{font:500 13px Rubik;color:var(--mute)}
+.team.en h2{color:var(--dire)}.team.al h2{color:var(--rad)}
+.team.en[aria-pressed=true]{border-color:var(--dire);background:#24130f}
+.team.al[aria-pressed=true]{border-color:var(--rad);background:#151d10}
+.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.slot{aspect-ratio:1;border-radius:8px;background:#0c0a09;border:1px dashed #44362d;display:grid;place-items:center;position:relative;overflow:hidden;padding:0}
+.slot img{width:70%;image-rendering:auto}
+.slot i{position:absolute;inset:auto 0 0;font:500 10px/1.3 Rubik;font-style:normal;background:#000a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.slot.f{border-style:solid;border-color:#5a473b;cursor:pointer}
+.hint{font-size:13px;color:var(--mute);margin:0 0 8px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#q{flex:1 1 180px;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid #4a3a30;background:#0c0a09;font-size:16px}
+.tools button{min-height:44px;padding:0 12px;border-radius:8px;border:1px solid #4a3a30;background:#1d1714;font-size:14px}
+.tools button[aria-pressed=true]{background:#3a2d24;border-color:var(--gold)}
+#pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:5px}
+.h{display:grid;justify-items:center;gap:2px;padding:6px 2px;border-radius:8px;border:1px solid transparent;background:#17120f;font-size:11px;line-height:1.15;text-align:center;min-height:64px}
+.h img{width:32px;height:32px}
+.h:hover{border-color:#6a5444}
+.h[data-s=en]{border-color:var(--dire);opacity:.45}.h[data-s=al]{border-color:var(--rad);opacity:.45}
+.h.dim{opacity:.25}
+.res h2{font-size:28px;margin-bottom:4px}
+.res>p{color:var(--mute);margin:0 0 14px;font-size:15px}
+#out{display:grid;gap:8px}
+.card{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--panel);border-radius:12px;padding:10px 12px}
+.card:first-child{background:#2a2112;padding-block:14px}
+.card:first-child h3{font-size:26px}
+.card:first-child .sc{font-size:30px}
+.card .top{font:500 12px Rubik;color:#1a1208;background:var(--gold);border-radius:4px;padding:1px 6px;align-self:center}
+.card img{width:48px;height:48px;grid-row:span 2}
+.card h3{font-size:21px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.card h3 small{font:400 13px Rubik;color:var(--mute)}
+.sc{font:700 24px Oswald;color:var(--gold);grid-row:span 2;text-align:end}
+.sc small{display:block;font:400 12px Rubik;color:var(--mute)}
+.why{display:flex;flex-wrap:wrap;gap:4px;font-size:13px}
+.why span{padding:1px 7px;border-radius:99px;background:#0c0a09;white-space:nowrap;border:1px solid #4a201833}
+.why span.w{border-color:#68b04366}
+.why span:not(.w){border-color:#d0442f55}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:-6px 0 12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:99px;margin-inline-end:5px;vertical-align:-1px;border:1px solid}
+.ini{width:32px;height:32px;border-radius:6px;display:grid;place-items:center;background:#3a2d24;font:700 13px Oswald}
+.g{color:#8fd466}.b{color:#ff7a62}.n{color:var(--mute)}
+.bar{grid-column:2/4;height:5px;border-radius:3px;background:#0c0a09;overflow:hidden}
+.bar div{height:100%;background:var(--gold)}
+.empty{padding:28px;border:1px dashed #44362d;border-radius:12px;color:var(--mute);text-align:center}
+.risk{margin-top:18px}
+.risk h3{font-size:18px;margin-bottom:6px;color:var(--dire)}
+.risk p{margin:0;color:var(--mute);font-size:14px}
+footer{color:var(--mute);font-size:13px;padding:0 16px 30px;max-width:1240px;margin:0 auto}
+footer p{margin:0 0 6px}footer a{color:var(--ink)}
+.clear{background:none;border:0;color:var(--mute);font-size:13px;text-decoration:underline;padding:8px}
+@media(max-width:520px){.roles button{min-width:0;flex:1}.teams{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.bar div{transition:width .3s}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <div><h1>Дота пикер</h1><p>Отметь пики соперников и союзников, выбери позицию — получишь лучших героев под драфт.</p></div>
+ <div class="roles" id="roles" role="group" aria-label="Моя позиция">
+  <button data-r="1"><b>1</b><span>керри</span></button><button data-r="2"><b>2</b><span>мид</span></button><button data-r="3"><b>3</b><span>оффлейн</span></button><button data-r="4"><b>4</b><span>роумер</span></button><button data-r="5"><b>5</b><span>саппорт</span></button>
+ </div>
+ <label class="rank">Мой ранг
+  <select id="rank">
+   <option value="0">Все ранги</option><option value="1">Рекрут</option><option value="2">Страж</option><option value="3">Рыцарь</option><option value="4">Герой</option><option value="5">Легенда</option><option value="6">Властелин</option><option value="7">Божество</option><option value="8">Титан</option>
+  </select>
+ </label>
+</div></header>
+<main class="wrap">
+ <section id="pick">
+  <div class="teams">
+   <button class="team en" id="tEn" data-s="en"><h2>Соперники <small id="cEn">0/5</small></h2><div class="slots" id="sEn"></div></button>
+   <button class="team al" id="tAl" data-s="al"><h2>Союзники <small id="cAl">0/4</small></h2><div class="slots" id="sAl"></div></button>
+  </div>
+  <p class="hint">Выбери команду сверху и кликай по героям. Клик по герою в слоте убирает его. Enter в поиске добавляет первого найденного.</p>
+  <div class="tools">
+   <input id="q" type="search" placeholder="Поиск: pudge, пудж, ам…" autocomplete="off" aria-label="Поиск героя">
+   <button data-a="" aria-pressed="true">Все</button><button data-a="str">Сила</button><button data-a="agi">Ловкость</button><button data-a="int">Интеллект</button><button data-a="all">Универсал</button>
+  </div>
+ </section>
+ <section class="res" id="res">
+  <h2 id="rt">Лучшие пики</h2>
+  <p id="rs">Выбери позицию и добавь героев соперников.</p>
+  <div class="legend"><span><i style="border-color:#d0442f"></i>против врага</span><span><i style="border-color:#68b043"></i>вместе с союзником</span></div>
+  <div id="out" class="cut"></div>
+  <button class="more" id="more">Показать ещё 5</button>
+  <div class="risk" id="risk"></div>
+ </section>
+ <section id="poolbox" aria-label="Все герои">
+  <div id="pool"></div>
+  <button class="clear" id="reset">Очистить драфт</button>
+ </section>
+</main>
+<button id="dock" aria-label="К рекомендациям"></button>
+<footer><p id="foot"></p><p>Данные: <a href="https://www.opendota.com">OpenDota</a>. Dota 2 и изображения героев — собственность Valve Corporation. Сайт не связан с Valve и не одобрен ею.</p></footer>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const RN={1:'керри',2:'мид',3:'оффлейн',4:'роумер',5:'саппорт'};
+const RU={Carry:'керри',Support:'саппорт',Nuker:'нюкер',Disabler:'контроль',Initiator:'инициатор',Durable:'танк',Escape:'эскейп',Pusher:'пушер'};
+let D,H=[],byId={},ix={};
+let st={en:[],al:[],role:0,side:'en',attr:'',rank:0};
+const RK=['','Рекрут','Страж','Рыцарь','Герой','Легенда','Властелин','Божество','Титан'];
+const RP=['','Рекруте','Страже','Рыцаре','Герое','Легенде','Властелине','Божестве','Титане'];
+// hero winrate for the chosen rank; OpenDota has no Immortal bracket, so Титан uses Божество
+const wr=h=>{const b=Math.min(st.rank,7);return b&&h.pb[b-1]>200?h.wb[b-1]:h.wr};
+try{Object.assign(st,JSON.parse(localStorage.getItem('dpick')||'{}'))}catch(e){}
+
+// matchup advantage of a over b, in %, symmetrised over both directions
+function adv(a,b){const i=ix[a],j=ix[b];const x=D.adv[i][j],y=D.adv[j][i];const g=D.games[i][j]+D.games[j][i];return g?(x-y)/20:0}
+
+const ic=id=>id===22?'icons/zeus.png':'icons/'+id+'.png';
+// synergy of a with b on the same team, in %
+function syn(a,b){return D.syn[ix[a]][ix[b]]/10}
+
+function save(){try{localStorage.setItem('dpick',JSON.stringify(st))}catch(e){};window.claude?.hot?.snapshot(()=>st)}
+
+function slots(side,n){
+ const ids=st[side];let s='';
+ for(let k=0;k<n;k++){const h=byId[ids[k]];s+=h?`<span class="slot f" data-rm="${h.id}" data-side="${side}" title="Убрать ${esc(h.n)}"><img src="${ic(h.id)}" alt=""><i>${esc(h.n)}</i></span>`:'<span class="slot"></span>'}
+ return s}
+
+function drawTeams(){
+ $('sEn').innerHTML=slots('en',5);$('sAl').innerHTML=slots('al',4);
+ $('cEn').textContent=st.en.length+'/5';$('cAl').textContent=st.al.length+'/4';
+ $('tEn').setAttribute('aria-pressed',st.side==='en');$('tAl').setAttribute('aria-pressed',st.side==='al');
+ document.querySelectorAll('#roles button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===st.role));
+ $('rank').value=st.rank;
+ document.querySelectorAll('.tools button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===st.attr));
+}
+
+// the grid is built once; filters and picks only toggle attributes, so icons never reload
+function drawPool(){
+ if(!$('pool').firstChild)$('pool').innerHTML=H.map(h=>`<button class="h" data-id="${h.id}" title="${esc(h.n)}"><img src="${ic(h.id)}" alt="" loading="lazy" width="32" height="32">${esc(h.n)}</button>`).join('');
+ const q=$('q').value.trim().toLowerCase();
+ for(const b of $('pool').children){const h=byId[+b.dataset.id];
+  b.hidden=!!st.attr&&h.a!==st.attr;
+  b.classList.toggle('dim',!!q&&!h.n.toLowerCase().includes(q)&&!h.al.includes(q));
+  b.dataset.s=st.en.includes(h.id)?'en':st.al.includes(h.id)?'al':''}
+}
+
+function score(h){
+ const vs=st.en.map(e=>({e,v:adv(h.id,e)}));
+ const counter=vs.reduce((a,x)=>a+x.v,0);
+ const ws=st.al.map(e=>({e,v:syn(h.id,e)}));
+ const synergy=ws.reduce((a,x)=>a+x.v,0);
+ const meta=(wr(h)-50)*0.6;
+ const pos=h.p.indexOf(st.role);const fit=pos===0?0:pos===1?-0.8:-1.6;
+ // composition: reward tags the allied team lacks
+ const have=new Set(st.al.flatMap(i=>byId[i].r));let comp=0;const fills=[];
+ if(st.al.length){for(const t of['Disabler','Initiator','Durable','Nuker'])if(!have.has(t)&&h.r.includes(t)){comp+=0.4;fills.push(RU[t])}}
+ return{h,vs,ws,counter,synergy,meta,fit,comp,fills,total:counter+synergy+meta+fit+comp}
+}
+
+function drawRes(){
+ const out=$('out'),risk=$('risk');
+ if(!st.role){$('rs').textContent='Выбери свою позицию вверху (1–5).';out.innerHTML='<div class="empty">Позиция не выбрана</div>';$('dock').innerHTML='';$('more').hidden=true;risk.innerHTML='';return}
+ const taken=new Set([...st.en,...st.al]);
+ const list=H.filter(h=>!taken.has(h.id)&&h.p.includes(st.role)).map(score).sort((a,b)=>b.total-a.total).slice(0,10);
+ $('rt').textContent='Лучшие пики на '+st.role+' ('+RN[st.role]+')';
+ const rk=st.rank?` Винрейты — на ранге «${RK[st.rank]}»${st.rank===8?' (по данным Божества, отдельной статистики для Титана нет)':''}.`:'';
+ $('rs').textContent=(st.en.length?`Против ${st.en.length} ${st.en.length===1?'героя':'героев'} соперника${st.al.length?', с учётом синергии с союзниками':''}.`:'Пока без пиков соперника — рейтинг по силе героя в мете. Добавь врагов для контрпика.')+rk;
+ const max=Math.max(...list.map(x=>x.total),1),min=Math.min(...list.map(x=>x.total),0);
+ out.innerHTML=list.map((x,i)=>{
+  const chips=x.vs.sort((a,b)=>b.v-a.v).map(v=>`<span class="${v.v>0.5?'g':v.v<-0.5?'b':'n'}">${v.v>0?'+':''}${v.v.toFixed(1)}% ${esc(byId[v.e].n)}</span>`).join('');
+  const chips2=x.ws.sort((a,b)=>b.v-a.v).map(v=>`<span class="w ${v.v>0.5?'g':v.v<-0.5?'b':'n'}">${v.v>0?'+':''}${v.v.toFixed(1)}% с ${esc(byId[v.e].n)}</span>`).join('');
+  const extra=(x.fills.length?`<span class="g">закрывает: ${x.fills.join(', ')}</span>`:'')+(x.fit<0?`<span class="n">позиция не основная</span>`:'');
+  const w=Math.max(4,100*(x.total-min)/(max-min||1));
+  return `<div class="card"><img src="${ic(x.h.id)}" alt=""><h3>${esc(x.h.n)}${i===0&&(st.en.length||st.al.length)?'<span class="top">лучший выбор</span>':''}<small>винрейт ${wr(x.h)}%${st.rank?' на '+RP[st.rank]:''}</small></h3><div class="sc">${x.total>0?'+':''}${x.total.toFixed(1)}<small>очки</small></div><div class="why">${chips}${chips2}${extra}</div><div class="bar"><div style="width:${w}%"></div></div></div>`}).join('')||'<div class="empty">Нет свободных героев на эту позицию</div>';
+ const t=list[0];
+ $('dock').innerHTML=t?`<img src="${ic(t.h.id)}" alt=""><span>Лучший пик: ${esc(t.h.n)}</span><b>${t.total>0?'+':''}${t.total.toFixed(1)}</b>`:'';
+ $('more').hidden=list.length<=5;
+ // who in enemy team is most dangerous for the top pick
+ if(list[0]&&st.en.length){const worst=list[0].vs.slice().sort((a,b)=>a.v-b.v)[0];
+  risk.innerHTML=worst.v<-0.5?`<h3>Осторожно</h3><p>${esc(byId[worst.e].n)} — неудобный матчап для ${esc(list[0].h.n)} (${worst.v.toFixed(1)}%).</p>`:''}else risk.innerHTML='';
+}
+
+function all(){drawTeams();drawPool();drawRes();save()}
+function add(id){
+ if(st.en.includes(id)||st.al.includes(id)){st.en=st.en.filter(x=>x!==id);st.al=st.al.filter(x=>x!==id);return all()}
+ const cap=st.side==='en'?5:4;
+ if(st[st.side].length>=cap){if(st.side==='en'&&st.al.length<4)st.side='al';else if(st.side==='al'&&st.en.length<5)st.side='en';else return}
+ st[st.side].push(id);all();
+}
+
+$('pool').addEventListener('click',e=>{const b=e.target.closest('.h');if(b)add(+b.dataset.id)});
+document.querySelector('.teams').addEventListener('click',e=>{
+ const r=e.target.closest('[data-rm]');
+ if(r){st[r.dataset.side]=st[r.dataset.side].filter(x=>x!==+r.dataset.rm);st.side=r.dataset.side;return all()}
+ const t=e.target.closest('.team');if(t){st.side=t.dataset.s;all()}});
+$('roles').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.role=+b.dataset.r;all()}});
+document.querySelector('.tools').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.attr=b.dataset.a;all()}});
+$('q').addEventListener('input',drawPool);
+$('rank').addEventListener('change',e=>{st.rank=+e.target.value;all()});
+document.addEventListener('error',e=>{const i=e.target;if(i.tagName!=='IMG'||i.dataset.f)return;i.dataset.f=1;const h=byId[+(i.src.match(/(\d+)\.png/)||[])[1]]||H.find(x=>x.n==='Zeus');const s=document.createElement('span');s.className='ini';s.textContent=(h?.n||'?').slice(0,2);i.replaceWith(s)},true);
+$('q').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const b=document.querySelector('#pool .h:not(.dim):not([data-s=en]):not([data-s=al])');if(b){add(+b.dataset.id);$('q').value='';drawPool()}});
+$('more').addEventListener('click',()=>{const c=$('out').classList.toggle('cut');$('more').textContent=c?'Показать ещё 5':'Свернуть'});
+$('dock').addEventListener('click',()=>$('res').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}));
+const resIO=new IntersectionObserver(([e])=>$('dock').classList.toggle('on',!e.isIntersecting&&!!$('dock').textContent&&e.boundingClientRect.top<0));
+resIO.observe($('res'));
+$('reset').addEventListener('click',()=>{st.en=[];st.al=[];st.side='en';all()});
+
+function start(d){if(d&&d.en)Object.assign(st,d);
+ fetch('data.json').then(r=>r.json()).then(j=>{D=j;H=j.heroes.slice().sort((a,b)=>a.n.localeCompare(b.n));H.forEach((h,i)=>byId[h.id]=h);j.heroes.forEach((h,i)=>ix[h.id]=i);
+  st.en=st.en.filter(i=>byId[i]);st.al=st.al.filter(i=>byId[i]);
+  $('foot').textContent=`Выгрузка ${j.date}. ${j.src}. Матчапы и синергия сглажены, чтобы редкие пары не давали случайных скачков. Синергия — насколько пара выигрывает чаще, чем ожидалось по винрейтам героев по отдельности. Очки = преимущество против врагов + синергия с союзниками + сила в мете + соответствие позиции + чего не хватает команде.`;
+  all()}).catch(()=>{$('out').innerHTML='<div class="empty">Не удалось загрузить данные героев</div>'})}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
