@@ -66,6 +66,26 @@ def guess_positions(roles):
     return [3, 4]
 
 
+def save_portraits(stats):
+    """Small landscape portraits (the art of the in-game top bar), used to read
+    the draft from a screen capture. Needs Pillow; skipped without it."""
+    try:
+        from io import BytesIO
+        from PIL import Image
+    except ImportError:
+        print('  Pillow not installed: portraits skipped (pip install pillow)')
+        return
+    os.makedirs(os.path.join(ROOT, 'portraits'), exist_ok=True)
+    for h in stats:
+        path = os.path.join(ROOT, 'portraits', f"{h['id']}.jpg")
+        if os.path.exists(path):
+            continue
+        png = get(CDN + h['img'].split('?')[0])
+        im = Image.open(BytesIO(png)).convert('RGB').resize((64, 36), Image.LANCZOS)
+        im.save(path, quality=88)
+        print(f"  portrait saved: {h['localized_name']}")
+
+
 def main():
     print('hero stats…', flush=True)
     stats = get(f'{API}/heroStats')
@@ -97,6 +117,7 @@ def main():
             with open(icon, 'wb') as f:
                 f.write(png)
             print(f"  icon downloaded: {h['localized_name']}")
+    save_portraits(stats)
     # Zeus is served under a second name too (see ic() in index.html).
     zeus = os.path.join(ROOT, 'icons', '22.png')
     if os.path.exists(zeus):

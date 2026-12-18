@@ -13,7 +13,7 @@
 <meta property="og:image" content="__SITE_URL__/og.png">
 <meta property="og:url" content="__SITE_URL__/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="Помощник драфта для Dota 2: отмечаешь героев соперников и союзников, выбираешь свою позицию и ранг, и страница советует, кого пикнуть. Рейтинг строится по матчапам, синергии с союзниками и винрейтам OpenDota с разбором, против кого и с кем герой хорош. Тёмный интерфейс в цветах Radiant и Dire, сетка иконок героев с поиском. Похоже на draft helper, counter picker, контрпик.">
+<meta name="claude:search" content="Помощник драфта для Dota 2: отмечаешь героев соперников и союзников, выбираешь свою позицию и ранг, и страница советует, кого пикнуть. Рейтинг строится по матчапам, синергии с союзниками и винрейтам OpenDota с разбором, против кого и с кем герой хорош. Тёмный интерфейс в цветах Radiant и Dire, сетка иконок героев с поиском. Может сам считывать пики с экрана игры через захват окна. Похоже на draft helper, counter picker, контрпик.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -97,6 +97,22 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid
 .risk p{margin:0;color:var(--mute);font-size:14px}
 footer{color:var(--mute);font-size:13px;padding:0 16px 30px;max-width:1240px;margin:0 auto}
 footer p{margin:0 0 6px}footer a{color:var(--ink)}
+.cap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.cap[hidden]{display:none}
+.cap button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #4a3a30;background:#1d1714;font-size:14px}
+.cap #capGo{background:var(--gold);color:#1a1208;border-color:var(--gold);font-weight:500}
+.cap span{font-size:13px;color:var(--mute)}
+dialog{background:var(--panel);color:var(--ink);border:1px solid #4a3a30;border-radius:12px;padding:16px;width:min(1100px,96vw);max-height:94vh}
+dialog::backdrop{background:#000b}
+dialog h2{font-size:24px;margin-bottom:6px}
+dialog p{margin:0 0 10px}
+#calCv{width:100%;height:auto;border-radius:8px;cursor:crosshair;touch-action:none;background:#000}
+.calrow{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:12px}
+.calrow label{display:grid;gap:2px;font-size:13px;color:var(--mute)}
+.calrow select,.calrow button{min-height:44px;padding:0 12px;border-radius:8px;border:1px solid #4a3a30;background:#1d1714;color:var(--ink);font-size:15px}
+.calrow #calSave{background:var(--gold);color:#1a1208;border-color:var(--gold)}
+.calrow #calSave:disabled{opacity:.4}
+#calRead{font-size:13px;color:var(--mute);min-height:1.5em}
 .clear{background:none;border:0;color:var(--mute);font-size:13px;text-decoration:underline;padding:8px}
 @media(max-width:520px){.roles button{min-width:0;flex:1}.teams{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){.bar div{transition:width .3s}}
@@ -119,6 +135,12 @@ footer p{margin:0 0 6px}footer a{color:var(--ink)}
   <div class="teams">
    <button class="team en" id="tEn" data-s="en"><h2>Соперники <small id="cEn">0/5</small></h2><div class="slots" id="sEn"></div></button>
    <button class="team al" id="tAl" data-s="al"><h2>Союзники <small id="cAl">0/4</small></h2><div class="slots" id="sAl"></div></button>
+  </div>
+  <div class="cap" id="cap" hidden>
+   <button id="capGo">Считать драфт с экрана</button>
+   <button id="capStop" hidden>Остановить</button>
+   <button id="capCal" hidden>Перекалибровать</button>
+   <span id="capSt">Выбери окно Доты — сайт сам заполнит пики. Картинка экрана никуда не отправляется.</span>
   </div>
   <p class="hint">Выбери команду сверху и кликай по героям. Клик по герою в слоте убирает его. Enter в поиске добавляет первого найденного.</p>
   <div class="tools">
@@ -256,9 +278,25 @@ function start(d){if(d&&d.en)Object.assign(st,d);
  fetch('data.json').then(r=>r.json()).then(j=>{D=j;H=j.heroes.slice().sort((a,b)=>a.n.localeCompare(b.n));H.forEach((h,i)=>byId[h.id]=h);j.heroes.forEach((h,i)=>ix[h.id]=i);
   st.en=st.en.filter(i=>byId[i]);st.al=st.al.filter(i=>byId[i]);
   $('foot').textContent=`Выгрузка ${j.date}. ${j.src}. Матчапы и синергия сглажены, чтобы редкие пары не давали случайных скачков. Синергия — насколько пара выигрывает чаще, чем ожидалось по винрейтам героев по отдельности. Очки = преимущество против врагов + синергия с союзниками + сила в мете + соответствие позиции + чего не хватает команде.`;
+  window.picker={heroes:H,byId,setDraft(en,al){const k=JSON.stringify([st.en,st.al]);st.en=en.slice(0,5);st.al=al.slice(0,4);if(k!==JSON.stringify([st.en,st.al]))all()}};
+  dispatchEvent(new Event('picker:ready'));
   all()}).catch(()=>{$('out').innerHTML='<div class="empty">Не удалось загрузить данные героев</div>'})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
+<dialog id="calib" aria-labelledby="calH">
+ <h2 id="calH">Где на экране пики</h2>
+ <p id="calTxt"></p>
+ <canvas id="calCv"></canvas>
+ <p id="calRead"></p>
+ <div class="calrow">
+  <label>Я играю за<select id="calSide"><option value="rad">Radiant (слева)</option><option value="dire">Dire (справа)</option></select></label>
+  <label>Мой портрет по счёту слева<select id="calMe"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+  <button id="calRedo">Заново</button>
+  <button id="calCancel">Отмена</button>
+  <button id="calSave">Готово</button>
+ </div>
+</dialog>
+<script src="capture.js"></script>
 </body>
 </html>

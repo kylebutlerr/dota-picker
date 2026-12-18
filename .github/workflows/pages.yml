@@ -33,10 +33,11 @@ jobs:
       - name: Refresh hero data
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.update_data)
         run: |
+          pip install --quiet pillow
           python3 scripts/update_data.py
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data.json icons
+          git add data.json icons portraits
           if git diff --cached --quiet; then
             echo 'No data changes'
           else
@@ -50,7 +51,7 @@ jobs:
       - name: Assemble site
         run: |
           mkdir _site
-          cp -r index.html 404.html data.json favicon.svg og.png icons .nojekyll _site/
+          cp -r index.html 404.html capture.js data.json favicon.svg og.png icons portraits .nojekyll _site/
           # absolute links for previews in messengers and for the 404 page
           sed -i "s#__SITE_URL__#${{ steps.pages.outputs.base_url }}#g" _site/index.html _site/404.html
 
